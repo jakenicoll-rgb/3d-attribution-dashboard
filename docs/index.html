@@ -1,0 +1,365 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Campaign attribution — 3D view</title>
+  <script type="importmap">
+    { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
+  </script>
+  <style>
+    :root {
+      --bg: #0a0e12;
+      --card: #0d1117;
+      --text: #7ee787;
+      --muted: #6e7681;
+      --amber: #d2a32e;
+      --red: #ff7b72;
+      --grid: #21262d;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'JetBrains Mono', 'SF Mono', 'Consolas', monospace;
+      background: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 20px 24px 48px;
+      line-height: 1.5;
+      overflow-x: hidden;
+    }
+    body::after {
+      content: "";
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: repeating-linear-gradient(
+        0deg,
+        transparent,
+        transparent 2px,
+        rgba(0,0,0,0.15) 2px,
+        rgba(0,0,0,0.15) 4px
+      );
+      pointer-events: none;
+      z-index: 9999;
+    }
+    h1 {
+      font-size: 1.5rem;
+      font-weight: 600;
+      margin: 0 0 4px;
+      color: var(--amber);
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+    .subtitle {
+      color: var(--muted);
+      margin-bottom: 24px;
+      font-size: 0.85rem;
+    }
+    .nav a {
+      color: var(--amber);
+      margin-right: 16px;
+    }
+    .section {
+      background: var(--card);
+      border: 1px solid var(--grid);
+      margin-bottom: 24px;
+      padding: 16px;
+      position: relative;
+    }
+    .section::before {
+      content: "// ";
+      color: var(--muted);
+      font-size: 0.75rem;
+    }
+    .section h2 {
+      font-size: 0.9rem;
+      font-weight: 600;
+      margin: 0 0 12px;
+      color: var(--text);
+    }
+    .gl-canvas {
+      width: 100%;
+      height: 480px;
+      display: block;
+      background: #05080b;
+      cursor: pointer;
+    }
+    .campaign-panel {
+      margin-top: 12px;
+      padding: 16px;
+      background: #0a0e12;
+      border: 1px solid var(--grid);
+      border-radius: 8px;
+      font-size: 0.9rem;
+    }
+    .campaign-panel .panel-title {
+      color: var(--amber);
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 8px;
+    }
+    .campaign-panel .campaign-name {
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 8px;
+      line-height: 1.4;
+    }
+    .campaign-panel .stat {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 4px;
+      color: var(--muted);
+    }
+    .campaign-panel .stat span:last-child { color: var(--text); }
+    .campaign-panel .empty { color: var(--muted); font-style: italic; }
+    .chart-wrap { min-height: 500px; }
+    .chart-wrap iframe { width: 100%; height: 520px; border: none; }
+    .plotly-graph-div { background: #0d1117 !important; }
+  </style>
+</head>
+<body>
+  <h1>Campaign attribution in 3D</h1>
+  <p class="subtitle">See which campaigns drive incremental sales (green) vs. underperform (red). Click any bar for details.</p>
+  <nav class="nav"><a href="/">← Back to 2D dashboard</a></nav>
+
+  <section class="section">
+    <h2>Click any bar to see the campaign</h2>
+    <p style="font-size:0.85rem; color:var(--muted); margin:0 0 8px;">Each bar is one campaign. Height = impact. Green = adding value, red = losing value. Drag to rotate, scroll to zoom.</p>
+    <canvas id="gl-bars" class="gl-canvas"></canvas>
+    <div class="campaign-panel" id="campaign-panel">
+      <div class="panel-title">Selected campaign</div>
+      <div id="panel-content" class="empty">Click a bar to see campaign name, incremental lift, and spend.</div>
+    </div>
+  </section>
+
+  <section class="section">
+    <h2>Same view, wireframe only</h2>
+    <p style="font-size:0.85rem; color:var(--muted); margin:0 0 8px;">Edges-only view of the same campaign bars. Click a bar in the chart above for details.</p>
+    <canvas id="gl-wireframe" class="gl-canvas"></canvas>
+  </section>
+
+  <section class="section">
+    <h2>Campaign impact as a landscape</h2>
+    <p style="font-size:0.85rem; color:var(--muted); margin:0 0 8px;">Peaks = campaigns with positive lift; valleys = negative. Rotate to explore.</p>
+    <div class="chart-wrap"><div>                        <script type="text/javascript">window.PlotlyConfig = {MathJaxConfig: 'local'};</script>
+        <script charset="utf-8" src="https://cdn.plot.ly/plotly-3.3.1.min.js" integrity="sha256-4rD3fugVb/nVJYUv5Ky3v+fYXoouHaBSP20WIJuEiWg=" crossorigin="anonymous"></script>                <div id="5277ab19-f31b-4ee4-9079-33e1a649fe7f" class="plotly-graph-div" style="height:500px; width:100%;"></div>            <script type="text/javascript">                window.PLOTLYENV=window.PLOTLYENV || {};                                if (document.getElementById("5277ab19-f31b-4ee4-9079-33e1a649fe7f")) {                    Plotly.newPlot(                        "5277ab19-f31b-4ee4-9079-33e1a649fe7f",                        [{"colorscale":[[0,"#0d1117"],[0.5,"#3fb950"],[1,"#f85149"]],"showscale":true,"z":[[28503.5625,25310.0684,15007.6621,12999.3955,11074.4482,9423.1816,9349.6328,8586.5742],[8574.1123,8359.4023,8219.6416,7730.7085,7561.3037,7483.3745,7482.5537,7436.981],[7351.7891,7334.2412,7275.376,7063.4814,6989.3301,6969.2422,6774.8931,6601.0913],[6548.3457,6313.3027,6084.3735,6006.9668,5803.8818,5801.7969,5743.0405,5625.1992],[5616.4512,5582.5059,5272.8384,5134.1211,4875.2852,4821.9038,4779.2402,4749.8823],[4701.7744,4639.0928,4636.709,4621.3242,4595.6509,4593.1182,4539.1831,4507.6118],[4488.0322,4470.2051,4453.8882,4379.9189,4366.8892,4343.9521,4343.7988,4325.0308],[4286.499,4117.9453,4069.9773,4057.7183,4053.5967,-3987.0195,3962.9204,3962.7725]],"type":"surface","contours":{"z":{"project":{"z":true},"highlightcolor":"lime","show":true,"usecolormap":true}}}],                        {"template":{"data":{"histogram2dcontour":[{"type":"histogram2dcontour","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"choropleth":[{"type":"choropleth","colorbar":{"outlinewidth":0,"ticks":""}}],"histogram2d":[{"type":"histogram2d","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"heatmap":[{"type":"heatmap","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"contourcarpet":[{"type":"contourcarpet","colorbar":{"outlinewidth":0,"ticks":""}}],"contour":[{"type":"contour","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"surface":[{"type":"surface","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"mesh3d":[{"type":"mesh3d","colorbar":{"outlinewidth":0,"ticks":""}}],"scatter":[{"fillpattern":{"fillmode":"overlay","size":10,"solidity":0.2},"type":"scatter"}],"parcoords":[{"type":"parcoords","line":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterpolargl":[{"type":"scatterpolargl","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"bar":[{"error_x":{"color":"#2a3f5f"},"error_y":{"color":"#2a3f5f"},"marker":{"line":{"color":"#E5ECF6","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"bar"}],"scattergeo":[{"type":"scattergeo","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterpolar":[{"type":"scatterpolar","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"histogram":[{"marker":{"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"histogram"}],"scattergl":[{"type":"scattergl","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatter3d":[{"type":"scatter3d","line":{"colorbar":{"outlinewidth":0,"ticks":""}},"marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scattermap":[{"type":"scattermap","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scattermapbox":[{"type":"scattermapbox","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterternary":[{"type":"scatterternary","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scattercarpet":[{"type":"scattercarpet","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"carpet":[{"aaxis":{"endlinecolor":"#2a3f5f","gridcolor":"white","linecolor":"white","minorgridcolor":"white","startlinecolor":"#2a3f5f"},"baxis":{"endlinecolor":"#2a3f5f","gridcolor":"white","linecolor":"white","minorgridcolor":"white","startlinecolor":"#2a3f5f"},"type":"carpet"}],"table":[{"cells":{"fill":{"color":"#EBF0F8"},"line":{"color":"white"}},"header":{"fill":{"color":"#C8D4E3"},"line":{"color":"white"}},"type":"table"}],"barpolar":[{"marker":{"line":{"color":"#E5ECF6","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"barpolar"}],"pie":[{"automargin":true,"type":"pie"}]},"layout":{"autotypenumbers":"strict","colorway":["#636efa","#EF553B","#00cc96","#ab63fa","#FFA15A","#19d3f3","#FF6692","#B6E880","#FF97FF","#FECB52"],"font":{"color":"#2a3f5f"},"hovermode":"closest","hoverlabel":{"align":"left"},"paper_bgcolor":"white","plot_bgcolor":"#E5ECF6","polar":{"bgcolor":"#E5ECF6","angularaxis":{"gridcolor":"white","linecolor":"white","ticks":""},"radialaxis":{"gridcolor":"white","linecolor":"white","ticks":""}},"ternary":{"bgcolor":"#E5ECF6","aaxis":{"gridcolor":"white","linecolor":"white","ticks":""},"baxis":{"gridcolor":"white","linecolor":"white","ticks":""},"caxis":{"gridcolor":"white","linecolor":"white","ticks":""}},"coloraxis":{"colorbar":{"outlinewidth":0,"ticks":""}},"colorscale":{"sequential":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"sequentialminus":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"diverging":[[0,"#8e0152"],[0.1,"#c51b7d"],[0.2,"#de77ae"],[0.3,"#f1b6da"],[0.4,"#fde0ef"],[0.5,"#f7f7f7"],[0.6,"#e6f5d0"],[0.7,"#b8e186"],[0.8,"#7fbc41"],[0.9,"#4d9221"],[1,"#276419"]]},"xaxis":{"gridcolor":"white","linecolor":"white","ticks":"","title":{"standoff":15},"zerolinecolor":"white","automargin":true,"zerolinewidth":2},"yaxis":{"gridcolor":"white","linecolor":"white","ticks":"","title":{"standoff":15},"zerolinecolor":"white","automargin":true,"zerolinewidth":2},"scene":{"xaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2},"yaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2},"zaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2}},"shapedefaults":{"line":{"color":"#2a3f5f"}},"annotationdefaults":{"arrowcolor":"#2a3f5f","arrowhead":0,"arrowwidth":1},"geo":{"bgcolor":"white","landcolor":"#E5ECF6","subunitcolor":"white","showland":true,"showlakes":true,"lakecolor":"white"},"title":{"x":0.05},"mapbox":{"style":"light"}}},"title":{"font":{"color":"#c9d1d9"},"text":"Lift terrain (wireframe)"},"scene":{"xaxis":{"backgroundcolor":"#0d1117","gridcolor":"#30363d","zerolinecolor":"#30363d"},"yaxis":{"backgroundcolor":"#0d1117","gridcolor":"#30363d","zerolinecolor":"#30363d"},"zaxis":{"backgroundcolor":"#0d1117","gridcolor":"#30363d","zerolinecolor":"#30363d"},"camera":{"eye":{"x":1.6,"y":1.6,"z":1.2}},"bgcolor":"#0d1117"},"font":{"color":"#c9d1d9","size":11},"margin":{"t":50,"b":20,"l":20,"r":20},"paper_bgcolor":"#0d1117","height":500},                        {"displayModeBar": true, "responsive": true}                    )                };            </script>        </div></div>
+  </section>
+
+  <section class="section">
+    <h2>Impact landscape (wireframe)</h2>
+    <p style="font-size:0.85rem; color:var(--muted); margin:0 0 8px;">Same landscape with only the grid lines—easy to see structure.</p>
+    <div class="chart-wrap"><div>                            <div id="fe7c5b97-81c6-4bc5-9eca-4ffb5f15fc77" class="plotly-graph-div" style="height:500px; width:100%;"></div>            <script type="text/javascript">                window.PLOTLYENV=window.PLOTLYENV || {};                                if (document.getElementById("fe7c5b97-81c6-4bc5-9eca-4ffb5f15fc77")) {                    Plotly.newPlot(                        "fe7c5b97-81c6-4bc5-9eca-4ffb5f15fc77",                        [{"line":{"color":"#3fb950","width":1.2},"mode":"lines","name":"mesh","x":[0,1,null,1,2,null,2,3,null,3,4,null,4,5,null,5,6,null,6,7,null,0,1,null,1,2,null,2,3,null,3,4,null,4,5,null,5,6,null,6,7,null,0,1,null,1,2,null,2,3,null,3,4,null,4,5,null,5,6,null,6,7,null,0,1,null,1,2,null,2,3,null,3,4,null,4,5,null,5,6,null,6,7,null,0,1,null,1,2,null,2,3,null,3,4,null,4,5,null,5,6,null,6,7,null,0,1,null,1,2,null,2,3,null,3,4,null,4,5,null,5,6,null,6,7,null,0,1,null,1,2,null,2,3,null,3,4,null,4,5,null,5,6,null,6,7,null,0,1,null,1,2,null,2,3,null,3,4,null,4,5,null,5,6,null,6,7,null,0,0,null,0,0,null,0,0,null,0,0,null,0,0,null,0,0,null,0,0,null,1,1,null,1,1,null,1,1,null,1,1,null,1,1,null,1,1,null,1,1,null,2,2,null,2,2,null,2,2,null,2,2,null,2,2,null,2,2,null,2,2,null,3,3,null,3,3,null,3,3,null,3,3,null,3,3,null,3,3,null,3,3,null,4,4,null,4,4,null,4,4,null,4,4,null,4,4,null,4,4,null,4,4,null,5,5,null,5,5,null,5,5,null,5,5,null,5,5,null,5,5,null,5,5,null,6,6,null,6,6,null,6,6,null,6,6,null,6,6,null,6,6,null,6,6,null,7,7,null,7,7,null,7,7,null,7,7,null,7,7,null,7,7,null,7,7,null],"y":[0,0,null,0,0,null,0,0,null,0,0,null,0,0,null,0,0,null,0,0,null,1,1,null,1,1,null,1,1,null,1,1,null,1,1,null,1,1,null,1,1,null,2,2,null,2,2,null,2,2,null,2,2,null,2,2,null,2,2,null,2,2,null,3,3,null,3,3,null,3,3,null,3,3,null,3,3,null,3,3,null,3,3,null,4,4,null,4,4,null,4,4,null,4,4,null,4,4,null,4,4,null,4,4,null,5,5,null,5,5,null,5,5,null,5,5,null,5,5,null,5,5,null,5,5,null,6,6,null,6,6,null,6,6,null,6,6,null,6,6,null,6,6,null,6,6,null,7,7,null,7,7,null,7,7,null,7,7,null,7,7,null,7,7,null,7,7,null,0,1,null,1,2,null,2,3,null,3,4,null,4,5,null,5,6,null,6,7,null,0,1,null,1,2,null,2,3,null,3,4,null,4,5,null,5,6,null,6,7,null,0,1,null,1,2,null,2,3,null,3,4,null,4,5,null,5,6,null,6,7,null,0,1,null,1,2,null,2,3,null,3,4,null,4,5,null,5,6,null,6,7,null,0,1,null,1,2,null,2,3,null,3,4,null,4,5,null,5,6,null,6,7,null,0,1,null,1,2,null,2,3,null,3,4,null,4,5,null,5,6,null,6,7,null,0,1,null,1,2,null,2,3,null,3,4,null,4,5,null,5,6,null,6,7,null,0,1,null,1,2,null,2,3,null,3,4,null,4,5,null,5,6,null,6,7,null],"z":[28503.5625,25310.0684,null,25310.0684,15007.6621,null,15007.6621,12999.3955,null,12999.3955,11074.4482,null,11074.4482,9423.1816,null,9423.1816,9349.6328,null,9349.6328,8586.5742,null,8574.1123,8359.4023,null,8359.4023,8219.6416,null,8219.6416,7730.7085,null,7730.7085,7561.3037,null,7561.3037,7483.3745,null,7483.3745,7482.5537,null,7482.5537,7436.981,null,7351.7891,7334.2412,null,7334.2412,7275.376,null,7275.376,7063.4814,null,7063.4814,6989.3301,null,6989.3301,6969.2422,null,6969.2422,6774.8931,null,6774.8931,6601.0913,null,6548.3457,6313.3027,null,6313.3027,6084.3735,null,6084.3735,6006.9668,null,6006.9668,5803.8818,null,5803.8818,5801.7969,null,5801.7969,5743.0405,null,5743.0405,5625.1992,null,5616.4512,5582.5059,null,5582.5059,5272.8384,null,5272.8384,5134.1211,null,5134.1211,4875.2852,null,4875.2852,4821.9038,null,4821.9038,4779.2402,null,4779.2402,4749.8823,null,4701.7744,4639.0928,null,4639.0928,4636.709,null,4636.709,4621.3242,null,4621.3242,4595.6509,null,4595.6509,4593.1182,null,4593.1182,4539.1831,null,4539.1831,4507.6118,null,4488.0322,4470.2051,null,4470.2051,4453.8882,null,4453.8882,4379.9189,null,4379.9189,4366.8892,null,4366.8892,4343.9521,null,4343.9521,4343.7988,null,4343.7988,4325.0308,null,4286.499,4117.9453,null,4117.9453,4069.9773,null,4069.9773,4057.7183,null,4057.7183,4053.5967,null,4053.5967,-3987.0195,null,-3987.0195,3962.9204,null,3962.9204,3962.7725,null,28503.5625,8574.1123,null,8574.1123,7351.7891,null,7351.7891,6548.3457,null,6548.3457,5616.4512,null,5616.4512,4701.7744,null,4701.7744,4488.0322,null,4488.0322,4286.499,null,25310.0684,8359.4023,null,8359.4023,7334.2412,null,7334.2412,6313.3027,null,6313.3027,5582.5059,null,5582.5059,4639.0928,null,4639.0928,4470.2051,null,4470.2051,4117.9453,null,15007.6621,8219.6416,null,8219.6416,7275.376,null,7275.376,6084.3735,null,6084.3735,5272.8384,null,5272.8384,4636.709,null,4636.709,4453.8882,null,4453.8882,4069.9773,null,12999.3955,7730.7085,null,7730.7085,7063.4814,null,7063.4814,6006.9668,null,6006.9668,5134.1211,null,5134.1211,4621.3242,null,4621.3242,4379.9189,null,4379.9189,4057.7183,null,11074.4482,7561.3037,null,7561.3037,6989.3301,null,6989.3301,5803.8818,null,5803.8818,4875.2852,null,4875.2852,4595.6509,null,4595.6509,4366.8892,null,4366.8892,4053.5967,null,9423.1816,7483.3745,null,7483.3745,6969.2422,null,6969.2422,5801.7969,null,5801.7969,4821.9038,null,4821.9038,4593.1182,null,4593.1182,4343.9521,null,4343.9521,-3987.0195,null,9349.6328,7482.5537,null,7482.5537,6774.8931,null,6774.8931,5743.0405,null,5743.0405,4779.2402,null,4779.2402,4539.1831,null,4539.1831,4343.7988,null,4343.7988,3962.9204,null,8586.5742,7436.981,null,7436.981,6601.0913,null,6601.0913,5625.1992,null,5625.1992,4749.8823,null,4749.8823,4507.6118,null,4507.6118,4325.0308,null,4325.0308,3962.7725,null],"type":"scatter3d"}],                        {"template":{"data":{"histogram2dcontour":[{"type":"histogram2dcontour","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"choropleth":[{"type":"choropleth","colorbar":{"outlinewidth":0,"ticks":""}}],"histogram2d":[{"type":"histogram2d","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"heatmap":[{"type":"heatmap","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"contourcarpet":[{"type":"contourcarpet","colorbar":{"outlinewidth":0,"ticks":""}}],"contour":[{"type":"contour","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"surface":[{"type":"surface","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"mesh3d":[{"type":"mesh3d","colorbar":{"outlinewidth":0,"ticks":""}}],"scatter":[{"fillpattern":{"fillmode":"overlay","size":10,"solidity":0.2},"type":"scatter"}],"parcoords":[{"type":"parcoords","line":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterpolargl":[{"type":"scatterpolargl","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"bar":[{"error_x":{"color":"#2a3f5f"},"error_y":{"color":"#2a3f5f"},"marker":{"line":{"color":"#E5ECF6","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"bar"}],"scattergeo":[{"type":"scattergeo","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterpolar":[{"type":"scatterpolar","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"histogram":[{"marker":{"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"histogram"}],"scattergl":[{"type":"scattergl","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatter3d":[{"type":"scatter3d","line":{"colorbar":{"outlinewidth":0,"ticks":""}},"marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scattermap":[{"type":"scattermap","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scattermapbox":[{"type":"scattermapbox","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterternary":[{"type":"scatterternary","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scattercarpet":[{"type":"scattercarpet","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"carpet":[{"aaxis":{"endlinecolor":"#2a3f5f","gridcolor":"white","linecolor":"white","minorgridcolor":"white","startlinecolor":"#2a3f5f"},"baxis":{"endlinecolor":"#2a3f5f","gridcolor":"white","linecolor":"white","minorgridcolor":"white","startlinecolor":"#2a3f5f"},"type":"carpet"}],"table":[{"cells":{"fill":{"color":"#EBF0F8"},"line":{"color":"white"}},"header":{"fill":{"color":"#C8D4E3"},"line":{"color":"white"}},"type":"table"}],"barpolar":[{"marker":{"line":{"color":"#E5ECF6","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"barpolar"}],"pie":[{"automargin":true,"type":"pie"}]},"layout":{"autotypenumbers":"strict","colorway":["#636efa","#EF553B","#00cc96","#ab63fa","#FFA15A","#19d3f3","#FF6692","#B6E880","#FF97FF","#FECB52"],"font":{"color":"#2a3f5f"},"hovermode":"closest","hoverlabel":{"align":"left"},"paper_bgcolor":"white","plot_bgcolor":"#E5ECF6","polar":{"bgcolor":"#E5ECF6","angularaxis":{"gridcolor":"white","linecolor":"white","ticks":""},"radialaxis":{"gridcolor":"white","linecolor":"white","ticks":""}},"ternary":{"bgcolor":"#E5ECF6","aaxis":{"gridcolor":"white","linecolor":"white","ticks":""},"baxis":{"gridcolor":"white","linecolor":"white","ticks":""},"caxis":{"gridcolor":"white","linecolor":"white","ticks":""}},"coloraxis":{"colorbar":{"outlinewidth":0,"ticks":""}},"colorscale":{"sequential":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"sequentialminus":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"diverging":[[0,"#8e0152"],[0.1,"#c51b7d"],[0.2,"#de77ae"],[0.3,"#f1b6da"],[0.4,"#fde0ef"],[0.5,"#f7f7f7"],[0.6,"#e6f5d0"],[0.7,"#b8e186"],[0.8,"#7fbc41"],[0.9,"#4d9221"],[1,"#276419"]]},"xaxis":{"gridcolor":"white","linecolor":"white","ticks":"","title":{"standoff":15},"zerolinecolor":"white","automargin":true,"zerolinewidth":2},"yaxis":{"gridcolor":"white","linecolor":"white","ticks":"","title":{"standoff":15},"zerolinecolor":"white","automargin":true,"zerolinewidth":2},"scene":{"xaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2},"yaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2},"zaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2}},"shapedefaults":{"line":{"color":"#2a3f5f"}},"annotationdefaults":{"arrowcolor":"#2a3f5f","arrowhead":0,"arrowwidth":1},"geo":{"bgcolor":"white","landcolor":"#E5ECF6","subunitcolor":"white","showland":true,"showlakes":true,"lakecolor":"white"},"title":{"x":0.05},"mapbox":{"style":"light"}}},"title":{"font":{"color":"#c9d1d9"},"text":"Lift mesh (OpenGL-style wireframe)"},"scene":{"xaxis":{"backgroundcolor":"#0d1117","gridcolor":"#21262d","zerolinecolor":"#30363d"},"yaxis":{"backgroundcolor":"#0d1117","gridcolor":"#21262d","zerolinecolor":"#30363d"},"zaxis":{"backgroundcolor":"#0d1117","gridcolor":"#21262d","zerolinecolor":"#30363d"},"camera":{"eye":{"x":1.8,"y":1.8,"z":1.1}},"bgcolor":"#0d1117"},"font":{"color":"#c9d1d9"},"margin":{"t":50,"b":20,"l":20,"r":20},"paper_bgcolor":"#0d1117","height":500,"showlegend":false},                        {"displayModeBar": true, "responsive": true}                    )                };            </script>        </div></div>
+  </section>
+
+  <section class="section">
+    <h2>Spend vs. modeled impact</h2>
+    <p style="font-size:0.85rem; color:var(--muted); margin:0 0 8px;">Each point is a campaign (cost, physics, AI). Color = lift. Hover for names.</p>
+    <div class="chart-wrap"><div>                            <div id="81979fba-9da4-4908-81ad-cd8c246a32bf" class="plotly-graph-div" style="height:500px; width:100%;"></div>            <script type="text/javascript">                window.PLOTLYENV=window.PLOTLYENV || {};                                if (document.getElementById("81979fba-9da4-4908-81ad-cd8c246a32bf")) {                    Plotly.newPlot(                        "81979fba-9da4-4908-81ad-cd8c246a32bf",                        [{"hoverinfo":"text","line":{"color":"rgba(63, 185, 80, 0.3)","width":1},"marker":{"color":[28503.5625,25310.0684,15007.6621,12999.3955,11074.4482,9423.1816,9349.6328,8586.5742,8574.1123,8359.4023,8219.6416,7730.7085,7561.3037,7483.3745,7482.5537,7436.981,7351.7891,7334.2412,7275.376,7063.4814,6989.3301,6969.2422,6774.8931,6601.0913,6548.3457,6313.3027,6084.3735,6006.9668,5803.8818,5801.7969,5743.0405,5625.1992,5616.4512,5582.5059,5272.8384,5134.1211,4875.2852,4821.9038,4779.2402,4749.8823,4701.7744,4639.0928,4636.709,4621.3242,4595.6509,4593.1182,4539.1831,4507.6118,4488.0322,4470.2051,4453.8882,4379.9189,4366.8892,4343.9521,4343.7988,4325.0308,4286.499,4117.9453,4069.9773,4057.7183,4053.5967,-3987.0195,3962.9204,3962.7725,3920.8142,3864.5654,3845.0161,3838.2485,3822.241,3797.9524,3788.3254,3709.6165,3691.4033,3670.8079,3622.2136,3596.4883,3497.8271,3470.0754,3467.03,3459.3105],"colorscale":[[0.0,"rgb(165,0,38)"],[0.1,"rgb(215,48,39)"],[0.2,"rgb(244,109,67)"],[0.3,"rgb(253,174,97)"],[0.4,"rgb(254,224,139)"],[0.5,"rgb(255,255,191)"],[0.6,"rgb(217,239,139)"],[0.7,"rgb(166,217,106)"],[0.8,"rgb(102,189,99)"],[0.9,"rgb(26,152,80)"],[1.0,"rgb(0,104,55)"]],"line":{"color":"#0d1117","width":0.5},"size":4},"mode":"markers+lines","text":["ACME | Geo10 | Google Ads | ACME | Loca\u2026","UCI product: BLACK TEA,COFFEE,SUGAR JARS","ACME | Geo13 | Total Spend Usd","ACME | Geo33 | Google Ads | ACME | Bran\u2026","ACME | Geo15 | Offline Spend Usd","ACME | Geo14 | Nielsen Audio | ACME | R\u2026","ACME | Geo7 | Trailblazer Running Shoe \u2026","ACME | Geo10 | Trail Mug Set | Organic \u2026","UCI product: ASSORTED CIRCULAR MOBILE","UCI product: WHITE TRAVEL ALARM CLOCK","ACME | Geo7 | Trailblazer Running Shoe \u2026","ACME | US_NATIONAL | Meta Ads | ACME | \u2026","ACME | Geo1 | Campfire Throw Blanket | \u2026","ACME | Geo25 | Meridian Backpack 28L | \u2026","ACME | Geo9 | Kids Trek Sneakers | Orga\u2026","ACME | Geo7 | Total Transactions","ACME | Geo19 | Brand Search Volume","ACME | Geo2 | Harbor Slip-On Sneaker | \u2026","ACME | Geo17 | Trail Mug Set | Organic \u2026","ACME | Geo8 | Store Foot Traffic","ACME | Geo27 | Performance Leggings | T\u2026","ACME | Geo17 | Google Ads | ACME | Comp\u2026","ACME | Geo19 | Harbor Slip-On Sneaker |\u2026","ACME | Geo24 | Nielsen TV | ACME | TV |\u2026","ACME | Geo17 | Total Transactions","ACME | Geo24 | DV360 | ACME | Display |\u2026","ACME | Geo15 | Total Revenue Usd","ACME | Geo13 | Rainrunner Windbreaker |\u2026","ACME | US_NATIONAL | Arctic Parka | Org\u2026","ACME | Geo18 | Total Spend Usd","ACME | US_NATIONAL | Google Ads | ACME \u2026","ACME | Geo11 | Campfire Throw Blanket |\u2026","ACME | Geo22 | Google Ads | ACME | Loca\u2026","ACME | Geo29 | Meta Ads | ACME | Social\u2026","ACME | Geo33 | Brand Search Volume","ACME | Geo1 | Campfire Throw Blanket | \u2026","ACME | US_NATIONAL | Offline Spend Usd","ACME | Geo8 | Total Revenue Usd","ACME | Geo8 | Digital Spend Usd","ACME | Geo5 | Nielsen Audio | ACME | Ra\u2026","ACME | Geo11 | Offline Spend Usd","UCI product: LUNCH BAG APPLE DESIGN","ACME | Geo11 | Google Ads | ACME | Bran\u2026","ACME | Geo27 | Google Ads | ACME | Non-\u2026","ACME | Geo39 | Digital Spend Usd","ACME | Geo0 | Google Ads | ACME | Brand\u2026","UCI product: RED RETROSPOT BUTTER DISH","ACME | Geo13 | Meta Ads | ACME | Social\u2026","ACME | Geo17 | Trail Mug Set | Paid Ses\u2026","ACME | Geo19 | Google Ads | ACME | Loca\u2026","ACME | Geo3 | Meta Ads | ACME | Social \u2026","ACME | Geo32 | Nielsen Audio | ACME | R\u2026","ACME | Geo27 | Nielsen TV | ACME | TV |\u2026","UCI product: PINK VINTAGE SPOT BEAKER","ACME | Geo5 | Arctic Parka | Total Sess\u2026","ACME | Geo18 | Trailblazer Running Shoe\u2026","ACME | Geo2 | Nielsen TV | ACME | TV | \u2026","ACME | Geo15 | Total Transactions","ACME | Geo18 | Total Transactions","ACME | Geo4 | Digital Spend Usd","ACME | Geo5 | Nielsen TV | ACME | TV | \u2026","ACME | Geo0 | Store Foot Traffic","ACME | Geo5 | Arctic Parka | Paid Sessi\u2026","ACME | Geo18 | Trailblazer Running Shoe\u2026","ACME | Geo10 | Trail Mug Set | Total Se\u2026","ACME | Geo5 | Google Ads | ACME | Compe\u2026","ACME | Geo12 | DV360 | ACME | Display |\u2026","ACME | Geo27 | Offline Spend Usd","ACME | US_NATIONAL | Google Ads | ACME \u2026","UCI product: JUMBO SHOPPER VINTAGE RED \u2026","UCI product: RECTANGULAR SHAPED MIRROR","ACME | Geo7 | Total Transactions","ACME | Geo3 | DV360 | ACME | Display | \u2026","UCI product: SET\u002f5 RED RETROSPOT LID GL\u2026","ACME | Geo16 | Google Ads | ACME | Non-\u2026","ACME | Geo38 | Digital Spend Usd","ACME | Geo11 | Google Ads | ACME | Shop\u2026","ACME | Geo15 | Nielsen TV | ACME | TV |\u2026","UCI product: SET OF 3 CAKE TINS SKETCHB\u2026","ACME | Geo1 | Campfire Throw Blanket | \u2026"],"x":[19.8026,10.1024,44.8272,21.4049,14.4623,42.6748,44.9658,50.6549,9.9988,22.617,48.1281,46.8566,51.9454,50.9366,49.4911,49.3072,17.2767,47.5675,41.2038,24.0816,50.1488,16.1733,45.4302,20.6234,49.5623,39.8962,19.7569,51.0139,51.6465,44.509,34.3156,46.1185,34.7363,32.3506,17.5906,45.0126,33.7754,20.9934,45.5412,20.4214,29.3749,18.3801,13.4871,35.2545,28.4509,21.0544,10.309,29.391,51.1191,29.3947,27.8108,14.367,14.0522,12.0137,50.4777,51.452,28.9808,48.9404,49.5067,27.5106,21.0613,73.1053,50.7739,49.3954,51.9351,42.7381,26.8984,14.5567,34.2963,24.6165,22.6961,46.5667,39.1427,36.7586,16.9436,26.6225,21.27,21.819,47.1254,49.3041],"y":[28503.5625,25310.0684,15007.6621,12999.3955,11074.4482,9423.1816,9349.6328,8586.5742,8574.1123,8359.4023,8219.6416,7730.7085,7561.3037,7483.3745,7482.5537,7436.981,7351.7891,7334.2412,7275.376,7063.4814,6989.3301,6969.2422,6774.8931,6601.0913,6548.3457,6313.3027,6084.3735,6006.9668,5803.8818,5801.7969,5743.0405,5625.1992,5616.4512,5582.5059,5272.8384,5134.1211,4875.2852,4821.9038,4779.2402,4749.8823,4701.7744,4639.0928,4636.709,4621.3242,4595.6509,4593.1182,4539.1831,4507.6118,4488.0322,4470.2051,4453.8882,4379.9189,4366.8892,4343.9521,4343.7988,4325.0308,4286.499,4117.9453,4069.9773,4057.7183,4053.5967,-3987.0195,3962.9204,3962.7725,3920.8142,3864.5654,3845.0161,3838.2485,3822.241,3797.9524,3788.3254,3709.6165,3691.4033,3670.8079,3622.2136,3596.4883,3497.8271,3470.0754,3467.03,3459.3105],"z":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"type":"scatter3d"}],                        {"template":{"data":{"histogram2dcontour":[{"type":"histogram2dcontour","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"choropleth":[{"type":"choropleth","colorbar":{"outlinewidth":0,"ticks":""}}],"histogram2d":[{"type":"histogram2d","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"heatmap":[{"type":"heatmap","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"contourcarpet":[{"type":"contourcarpet","colorbar":{"outlinewidth":0,"ticks":""}}],"contour":[{"type":"contour","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"surface":[{"type":"surface","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"mesh3d":[{"type":"mesh3d","colorbar":{"outlinewidth":0,"ticks":""}}],"scatter":[{"fillpattern":{"fillmode":"overlay","size":10,"solidity":0.2},"type":"scatter"}],"parcoords":[{"type":"parcoords","line":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterpolargl":[{"type":"scatterpolargl","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"bar":[{"error_x":{"color":"#2a3f5f"},"error_y":{"color":"#2a3f5f"},"marker":{"line":{"color":"#E5ECF6","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"bar"}],"scattergeo":[{"type":"scattergeo","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterpolar":[{"type":"scatterpolar","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"histogram":[{"marker":{"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"histogram"}],"scattergl":[{"type":"scattergl","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatter3d":[{"type":"scatter3d","line":{"colorbar":{"outlinewidth":0,"ticks":""}},"marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scattermap":[{"type":"scattermap","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scattermapbox":[{"type":"scattermapbox","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterternary":[{"type":"scatterternary","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scattercarpet":[{"type":"scattercarpet","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"carpet":[{"aaxis":{"endlinecolor":"#2a3f5f","gridcolor":"white","linecolor":"white","minorgridcolor":"white","startlinecolor":"#2a3f5f"},"baxis":{"endlinecolor":"#2a3f5f","gridcolor":"white","linecolor":"white","minorgridcolor":"white","startlinecolor":"#2a3f5f"},"type":"carpet"}],"table":[{"cells":{"fill":{"color":"#EBF0F8"},"line":{"color":"white"}},"header":{"fill":{"color":"#C8D4E3"},"line":{"color":"white"}},"type":"table"}],"barpolar":[{"marker":{"line":{"color":"#E5ECF6","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"barpolar"}],"pie":[{"automargin":true,"type":"pie"}]},"layout":{"autotypenumbers":"strict","colorway":["#636efa","#EF553B","#00cc96","#ab63fa","#FFA15A","#19d3f3","#FF6692","#B6E880","#FF97FF","#FECB52"],"font":{"color":"#2a3f5f"},"hovermode":"closest","hoverlabel":{"align":"left"},"paper_bgcolor":"white","plot_bgcolor":"#E5ECF6","polar":{"bgcolor":"#E5ECF6","angularaxis":{"gridcolor":"white","linecolor":"white","ticks":""},"radialaxis":{"gridcolor":"white","linecolor":"white","ticks":""}},"ternary":{"bgcolor":"#E5ECF6","aaxis":{"gridcolor":"white","linecolor":"white","ticks":""},"baxis":{"gridcolor":"white","linecolor":"white","ticks":""},"caxis":{"gridcolor":"white","linecolor":"white","ticks":""}},"coloraxis":{"colorbar":{"outlinewidth":0,"ticks":""}},"colorscale":{"sequential":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"sequentialminus":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"diverging":[[0,"#8e0152"],[0.1,"#c51b7d"],[0.2,"#de77ae"],[0.3,"#f1b6da"],[0.4,"#fde0ef"],[0.5,"#f7f7f7"],[0.6,"#e6f5d0"],[0.7,"#b8e186"],[0.8,"#7fbc41"],[0.9,"#4d9221"],[1,"#276419"]]},"xaxis":{"gridcolor":"white","linecolor":"white","ticks":"","title":{"standoff":15},"zerolinecolor":"white","automargin":true,"zerolinewidth":2},"yaxis":{"gridcolor":"white","linecolor":"white","ticks":"","title":{"standoff":15},"zerolinecolor":"white","automargin":true,"zerolinewidth":2},"scene":{"xaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2},"yaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2},"zaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2}},"shapedefaults":{"line":{"color":"#2a3f5f"}},"annotationdefaults":{"arrowcolor":"#2a3f5f","arrowhead":0,"arrowwidth":1},"geo":{"bgcolor":"white","landcolor":"#E5ECF6","subunitcolor":"white","showland":true,"showlakes":true,"lakecolor":"white"},"title":{"x":0.05},"mapbox":{"style":"light"}}},"title":{"font":{"color":"#c9d1d9"},"text":"Cost \u00d7 Physics \u00d7 AI (vertex cloud)"},"scene":{"xaxis":{"title":{"text":"cost"},"gridcolor":"#21262d"},"yaxis":{"title":{"text":"physics"},"gridcolor":"#21262d"},"zaxis":{"title":{"text":"ai"},"gridcolor":"#21262d"},"camera":{"eye":{"x":1.5,"y":1.5,"z":1.2}},"bgcolor":"#0d1117"},"font":{"color":"#c9d1d9"},"margin":{"t":50,"b":20,"l":20,"r":20},"paper_bgcolor":"#0d1117","height":500,"showlegend":false},                        {"displayModeBar": true, "responsive": true}                    )                };            </script>        </div></div>
+  </section>
+
+  <section class="section">
+    <h2>Top campaigns by impact (3D)</h2>
+    <p style="font-size:0.85rem; color:var(--muted); margin:0 0 8px;">Bar height = impact size. Green = positive, red = negative. Hover for campaign name.</p>
+    <div class="chart-wrap"><div>                            <div id="d61adcba-c389-405a-86a8-a033f2fc9313" class="plotly-graph-div" style="height:500px; width:100%;"></div>            <script type="text/javascript">                window.PLOTLYENV=window.PLOTLYENV || {};                                if (document.getElementById("d61adcba-c389-405a-86a8-a033f2fc9313")) {                    Plotly.newPlot(                        "d61adcba-c389-405a-86a8-a033f2fc9313",                        [{"hoverinfo":"text","marker":{"color":[28503.5625,25310.0684,15007.6621,12999.3955,11074.4482,9423.1816,9349.6328,8586.5742,8574.1123,8359.4023,8219.6416,7730.7085,7561.3037,7483.3745,7482.5537,7436.981,7351.7891,7334.2412,7275.376,7063.4814,6989.3301,6969.2422,6774.8931,6601.0913,6548.3457,6313.3027,6084.3735,6006.9668,5803.8818,5801.7969,5743.0405,5625.1992,5616.4512,5582.5059,5272.8384,5134.1211,4875.2852,4821.9038,4779.2402,4749.8823,4701.7744,4639.0928,4636.709,4621.3242,4595.6509,4593.1182,4539.1831,4507.6118],"colorscale":[[0,"#f85149"],[0.5,"#0d1117"],[1,"#3fb950"]],"line":{"color":"#21262d","width":0.5},"size":8,"symbol":"square"},"mode":"markers","text":["ACME | Geo10 | Google Ads | ACME | Loca\u2026","UCI product: BLACK TEA,COFFEE,SUGAR JARS","ACME | Geo13 | Total Spend Usd","ACME | Geo33 | Google Ads | ACME | Bran\u2026","ACME | Geo15 | Offline Spend Usd","ACME | Geo14 | Nielsen Audio | ACME | R\u2026","ACME | Geo7 | Trailblazer Running Shoe \u2026","ACME | Geo10 | Trail Mug Set | Organic \u2026","UCI product: ASSORTED CIRCULAR MOBILE","UCI product: WHITE TRAVEL ALARM CLOCK","ACME | Geo7 | Trailblazer Running Shoe \u2026","ACME | US_NATIONAL | Meta Ads | ACME | \u2026","ACME | Geo1 | Campfire Throw Blanket | \u2026","ACME | Geo25 | Meridian Backpack 28L | \u2026","ACME | Geo9 | Kids Trek Sneakers | Orga\u2026","ACME | Geo7 | Total Transactions","ACME | Geo19 | Brand Search Volume","ACME | Geo2 | Harbor Slip-On Sneaker | \u2026","ACME | Geo17 | Trail Mug Set | Organic \u2026","ACME | Geo8 | Store Foot Traffic","ACME | Geo27 | Performance Leggings | T\u2026","ACME | Geo17 | Google Ads | ACME | Comp\u2026","ACME | Geo19 | Harbor Slip-On Sneaker |\u2026","ACME | Geo24 | Nielsen TV | ACME | TV |\u2026","ACME | Geo17 | Total Transactions","ACME | Geo24 | DV360 | ACME | Display |\u2026","ACME | Geo15 | Total Revenue Usd","ACME | Geo13 | Rainrunner Windbreaker |\u2026","ACME | US_NATIONAL | Arctic Parka | Org\u2026","ACME | Geo18 | Total Spend Usd","ACME | US_NATIONAL | Google Ads | ACME \u2026","ACME | Geo11 | Campfire Throw Blanket |\u2026","ACME | Geo22 | Google Ads | ACME | Loca\u2026","ACME | Geo29 | Meta Ads | ACME | Social\u2026","ACME | Geo33 | Brand Search Volume","ACME | Geo1 | Campfire Throw Blanket | \u2026","ACME | US_NATIONAL | Offline Spend Usd","ACME | Geo8 | Total Revenue Usd","ACME | Geo8 | Digital Spend Usd","ACME | Geo5 | Nielsen Audio | ACME | Ra\u2026","ACME | Geo11 | Offline Spend Usd","UCI product: LUNCH BAG APPLE DESIGN","ACME | Geo11 | Google Ads | ACME | Bran\u2026","ACME | Geo27 | Google Ads | ACME | Non-\u2026","ACME | Geo39 | Digital Spend Usd","ACME | Geo0 | Google Ads | ACME | Brand\u2026","UCI product: RED RETROSPOT BUTTER DISH","ACME | Geo13 | Meta Ads | ACME | Social\u2026"],"x":[-4.0,-3.0,-2.0,-1.0,0.0,1.0,2.0,3.0,-4.0,-3.0,-2.0,-1.0,0.0,1.0,2.0,3.0,-4.0,-3.0,-2.0,-1.0,0.0,1.0,2.0,3.0,-4.0,-3.0,-2.0,-1.0,0.0,1.0,2.0,3.0,-4.0,-3.0,-2.0,-1.0,0.0,1.0,2.0,3.0,-4.0,-3.0,-2.0,-1.0,0.0,1.0,2.0,3.0],"y":[-4.0,-4.0,-4.0,-4.0,-4.0,-4.0,-4.0,-4.0,-3.0,-3.0,-3.0,-3.0,-3.0,-3.0,-3.0,-3.0,-2.0,-2.0,-2.0,-2.0,-2.0,-2.0,-2.0,-2.0,-1.0,-1.0,-1.0,-1.0,-1.0,-1.0,-1.0,-1.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0],"z":[10.0,8.879615802410664,5.265188202351899,4.560621325843042,3.885285637540922,3.305966262989056,3.2801628919192116,3.0124564955696327,3.008084445584653,2.9327570194076618,2.883724306391526,2.7121902744613062,2.6527574228660016,2.6254172614388116,2.625129297434312,2.609140874934493,2.5792527162174905,2.573096327871297,2.552444453215278,2.4781047632203865,2.4520900150639067,2.4450425100371223,2.376858366388412,2.315882900602337,2.297377985646531,2.2149170651914125,2.134601069603142,2.1074442185954827,2.0361952299822175,2.0354637775541216,2.014850073565366,1.9735074168360534,1.970438326788099,1.9585291838520185,1.8498875009044922,1.8012208473940758,1.7104125843918632,1.6916846095992388,1.6767167963653669,1.6664170662877666,1.6495392111073837,1.6275484160971108,1.6267120995840432,1.6213145988330409,1.6123075492756387,1.6114189936784218,1.5924967624660955,1.581420497876362],"type":"scatter3d"}],                        {"template":{"data":{"histogram2dcontour":[{"type":"histogram2dcontour","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"choropleth":[{"type":"choropleth","colorbar":{"outlinewidth":0,"ticks":""}}],"histogram2d":[{"type":"histogram2d","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"heatmap":[{"type":"heatmap","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"contourcarpet":[{"type":"contourcarpet","colorbar":{"outlinewidth":0,"ticks":""}}],"contour":[{"type":"contour","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"surface":[{"type":"surface","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"mesh3d":[{"type":"mesh3d","colorbar":{"outlinewidth":0,"ticks":""}}],"scatter":[{"fillpattern":{"fillmode":"overlay","size":10,"solidity":0.2},"type":"scatter"}],"parcoords":[{"type":"parcoords","line":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterpolargl":[{"type":"scatterpolargl","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"bar":[{"error_x":{"color":"#2a3f5f"},"error_y":{"color":"#2a3f5f"},"marker":{"line":{"color":"#E5ECF6","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"bar"}],"scattergeo":[{"type":"scattergeo","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterpolar":[{"type":"scatterpolar","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"histogram":[{"marker":{"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"histogram"}],"scattergl":[{"type":"scattergl","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatter3d":[{"type":"scatter3d","line":{"colorbar":{"outlinewidth":0,"ticks":""}},"marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scattermap":[{"type":"scattermap","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scattermapbox":[{"type":"scattermapbox","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterternary":[{"type":"scatterternary","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scattercarpet":[{"type":"scattercarpet","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"carpet":[{"aaxis":{"endlinecolor":"#2a3f5f","gridcolor":"white","linecolor":"white","minorgridcolor":"white","startlinecolor":"#2a3f5f"},"baxis":{"endlinecolor":"#2a3f5f","gridcolor":"white","linecolor":"white","minorgridcolor":"white","startlinecolor":"#2a3f5f"},"type":"carpet"}],"table":[{"cells":{"fill":{"color":"#EBF0F8"},"line":{"color":"white"}},"header":{"fill":{"color":"#C8D4E3"},"line":{"color":"white"}},"type":"table"}],"barpolar":[{"marker":{"line":{"color":"#E5ECF6","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"barpolar"}],"pie":[{"automargin":true,"type":"pie"}]},"layout":{"autotypenumbers":"strict","colorway":["#636efa","#EF553B","#00cc96","#ab63fa","#FFA15A","#19d3f3","#FF6692","#B6E880","#FF97FF","#FECB52"],"font":{"color":"#2a3f5f"},"hovermode":"closest","hoverlabel":{"align":"left"},"paper_bgcolor":"white","plot_bgcolor":"#E5ECF6","polar":{"bgcolor":"#E5ECF6","angularaxis":{"gridcolor":"white","linecolor":"white","ticks":""},"radialaxis":{"gridcolor":"white","linecolor":"white","ticks":""}},"ternary":{"bgcolor":"#E5ECF6","aaxis":{"gridcolor":"white","linecolor":"white","ticks":""},"baxis":{"gridcolor":"white","linecolor":"white","ticks":""},"caxis":{"gridcolor":"white","linecolor":"white","ticks":""}},"coloraxis":{"colorbar":{"outlinewidth":0,"ticks":""}},"colorscale":{"sequential":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"sequentialminus":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"diverging":[[0,"#8e0152"],[0.1,"#c51b7d"],[0.2,"#de77ae"],[0.3,"#f1b6da"],[0.4,"#fde0ef"],[0.5,"#f7f7f7"],[0.6,"#e6f5d0"],[0.7,"#b8e186"],[0.8,"#7fbc41"],[0.9,"#4d9221"],[1,"#276419"]]},"xaxis":{"gridcolor":"white","linecolor":"white","ticks":"","title":{"standoff":15},"zerolinecolor":"white","automargin":true,"zerolinewidth":2},"yaxis":{"gridcolor":"white","linecolor":"white","ticks":"","title":{"standoff":15},"zerolinecolor":"white","automargin":true,"zerolinewidth":2},"scene":{"xaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2},"yaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2},"zaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2}},"shapedefaults":{"line":{"color":"#2a3f5f"}},"annotationdefaults":{"arrowcolor":"#2a3f5f","arrowhead":0,"arrowwidth":1},"geo":{"bgcolor":"white","landcolor":"#E5ECF6","subunitcolor":"white","showland":true,"showlakes":true,"lakecolor":"white"},"title":{"x":0.05},"mapbox":{"style":"light"}}},"title":{"font":{"color":"#c9d1d9"},"text":"Lift matrix (3D scatter bars)"},"scene":{"xaxis":{"title":{"text":"col"},"gridcolor":"#21262d"},"yaxis":{"title":{"text":"row"},"gridcolor":"#21262d"},"zaxis":{"title":{"text":"|lift|"},"gridcolor":"#21262d"},"camera":{"eye":{"x":1.4,"y":1.4,"z":1.2}},"bgcolor":"#0d1117"},"font":{"color":"#c9d1d9"},"margin":{"t":50,"b":20,"l":20,"r":20},"paper_bgcolor":"#0d1117","height":500,"showlegend":false},                        {"displayModeBar": true, "responsive": true}                    )                };            </script>        </div></div>
+  </section>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    const barsData = [{"cost": 19.8026, "lift": 28503.5625, "name": "ACME | Geo10 | Google Ads | ACME | Loca\u2026", "sign": 1, "x": -4.0, "y": -4.0, "z": 10.0}, {"cost": 10.1024, "lift": 25310.0684, "name": "UCI product: BLACK TEA,COFFEE,SUGAR JARS", "sign": 1, "x": -3.0, "y": -4.0, "z": 8.879615802410664}, {"cost": 44.8272, "lift": 15007.6621, "name": "ACME | Geo13 | Total Spend Usd", "sign": 1, "x": -2.0, "y": -4.0, "z": 5.265188202351899}, {"cost": 21.4049, "lift": 12999.3955, "name": "ACME | Geo33 | Google Ads | ACME | Bran\u2026", "sign": 1, "x": -1.0, "y": -4.0, "z": 4.560621325843042}, {"cost": 14.4623, "lift": 11074.4482, "name": "ACME | Geo15 | Offline Spend Usd", "sign": 1, "x": 0.0, "y": -4.0, "z": 3.885285637540922}, {"cost": 42.6748, "lift": 9423.1816, "name": "ACME | Geo14 | Nielsen Audio | ACME | R\u2026", "sign": 1, "x": 1.0, "y": -4.0, "z": 3.305966262989056}, {"cost": 44.9658, "lift": 9349.6328, "name": "ACME | Geo7 | Trailblazer Running Shoe \u2026", "sign": 1, "x": 2.0, "y": -4.0, "z": 3.2801628919192116}, {"cost": 50.6549, "lift": 8586.5742, "name": "ACME | Geo10 | Trail Mug Set | Organic \u2026", "sign": 1, "x": 3.0, "y": -4.0, "z": 3.0124564955696327}, {"cost": 9.9988, "lift": 8574.1123, "name": "UCI product: ASSORTED CIRCULAR MOBILE", "sign": 1, "x": -4.0, "y": -3.0, "z": 3.008084445584653}, {"cost": 22.617, "lift": 8359.4023, "name": "UCI product: WHITE TRAVEL ALARM CLOCK", "sign": 1, "x": -3.0, "y": -3.0, "z": 2.9327570194076618}, {"cost": 48.1281, "lift": 8219.6416, "name": "ACME | Geo7 | Trailblazer Running Shoe \u2026", "sign": 1, "x": -2.0, "y": -3.0, "z": 2.883724306391526}, {"cost": 46.8566, "lift": 7730.7085, "name": "ACME | US_NATIONAL | Meta Ads | ACME | \u2026", "sign": 1, "x": -1.0, "y": -3.0, "z": 2.7121902744613062}, {"cost": 51.9454, "lift": 7561.3037, "name": "ACME | Geo1 | Campfire Throw Blanket | \u2026", "sign": 1, "x": 0.0, "y": -3.0, "z": 2.6527574228660016}, {"cost": 50.9366, "lift": 7483.3745, "name": "ACME | Geo25 | Meridian Backpack 28L | \u2026", "sign": 1, "x": 1.0, "y": -3.0, "z": 2.6254172614388116}, {"cost": 49.4911, "lift": 7482.5537, "name": "ACME | Geo9 | Kids Trek Sneakers | Orga\u2026", "sign": 1, "x": 2.0, "y": -3.0, "z": 2.625129297434312}, {"cost": 49.3072, "lift": 7436.981, "name": "ACME | Geo7 | Total Transactions", "sign": 1, "x": 3.0, "y": -3.0, "z": 2.609140874934493}, {"cost": 17.2767, "lift": 7351.7891, "name": "ACME | Geo19 | Brand Search Volume", "sign": 1, "x": -4.0, "y": -2.0, "z": 2.5792527162174905}, {"cost": 47.5675, "lift": 7334.2412, "name": "ACME | Geo2 | Harbor Slip-On Sneaker | \u2026", "sign": 1, "x": -3.0, "y": -2.0, "z": 2.573096327871297}, {"cost": 41.2038, "lift": 7275.376, "name": "ACME | Geo17 | Trail Mug Set | Organic \u2026", "sign": 1, "x": -2.0, "y": -2.0, "z": 2.552444453215278}, {"cost": 24.0816, "lift": 7063.4814, "name": "ACME | Geo8 | Store Foot Traffic", "sign": 1, "x": -1.0, "y": -2.0, "z": 2.4781047632203865}, {"cost": 50.1488, "lift": 6989.3301, "name": "ACME | Geo27 | Performance Leggings | T\u2026", "sign": 1, "x": 0.0, "y": -2.0, "z": 2.4520900150639067}, {"cost": 16.1733, "lift": 6969.2422, "name": "ACME | Geo17 | Google Ads | ACME | Comp\u2026", "sign": 1, "x": 1.0, "y": -2.0, "z": 2.4450425100371223}, {"cost": 45.4302, "lift": 6774.8931, "name": "ACME | Geo19 | Harbor Slip-On Sneaker |\u2026", "sign": 1, "x": 2.0, "y": -2.0, "z": 2.376858366388412}, {"cost": 20.6234, "lift": 6601.0913, "name": "ACME | Geo24 | Nielsen TV | ACME | TV |\u2026", "sign": 1, "x": 3.0, "y": -2.0, "z": 2.315882900602337}, {"cost": 49.5623, "lift": 6548.3457, "name": "ACME | Geo17 | Total Transactions", "sign": 1, "x": -4.0, "y": -1.0, "z": 2.297377985646531}, {"cost": 39.8962, "lift": 6313.3027, "name": "ACME | Geo24 | DV360 | ACME | Display |\u2026", "sign": 1, "x": -3.0, "y": -1.0, "z": 2.2149170651914125}, {"cost": 19.7569, "lift": 6084.3735, "name": "ACME | Geo15 | Total Revenue Usd", "sign": 1, "x": -2.0, "y": -1.0, "z": 2.134601069603142}, {"cost": 51.0139, "lift": 6006.9668, "name": "ACME | Geo13 | Rainrunner Windbreaker |\u2026", "sign": 1, "x": -1.0, "y": -1.0, "z": 2.1074442185954827}, {"cost": 51.6465, "lift": 5803.8818, "name": "ACME | US_NATIONAL | Arctic Parka | Org\u2026", "sign": 1, "x": 0.0, "y": -1.0, "z": 2.0361952299822175}, {"cost": 44.509, "lift": 5801.7969, "name": "ACME | Geo18 | Total Spend Usd", "sign": 1, "x": 1.0, "y": -1.0, "z": 2.0354637775541216}, {"cost": 34.3156, "lift": 5743.0405, "name": "ACME | US_NATIONAL | Google Ads | ACME \u2026", "sign": 1, "x": 2.0, "y": -1.0, "z": 2.014850073565366}, {"cost": 46.1185, "lift": 5625.1992, "name": "ACME | Geo11 | Campfire Throw Blanket |\u2026", "sign": 1, "x": 3.0, "y": -1.0, "z": 1.9735074168360534}, {"cost": 34.7363, "lift": 5616.4512, "name": "ACME | Geo22 | Google Ads | ACME | Loca\u2026", "sign": 1, "x": -4.0, "y": 0.0, "z": 1.970438326788099}, {"cost": 32.3506, "lift": 5582.5059, "name": "ACME | Geo29 | Meta Ads | ACME | Social\u2026", "sign": 1, "x": -3.0, "y": 0.0, "z": 1.9585291838520185}, {"cost": 17.5906, "lift": 5272.8384, "name": "ACME | Geo33 | Brand Search Volume", "sign": 1, "x": -2.0, "y": 0.0, "z": 1.8498875009044922}, {"cost": 45.0126, "lift": 5134.1211, "name": "ACME | Geo1 | Campfire Throw Blanket | \u2026", "sign": 1, "x": -1.0, "y": 0.0, "z": 1.8012208473940758}, {"cost": 33.7754, "lift": 4875.2852, "name": "ACME | US_NATIONAL | Offline Spend Usd", "sign": 1, "x": 0.0, "y": 0.0, "z": 1.7104125843918632}, {"cost": 20.9934, "lift": 4821.9038, "name": "ACME | Geo8 | Total Revenue Usd", "sign": 1, "x": 1.0, "y": 0.0, "z": 1.6916846095992388}, {"cost": 45.5412, "lift": 4779.2402, "name": "ACME | Geo8 | Digital Spend Usd", "sign": 1, "x": 2.0, "y": 0.0, "z": 1.6767167963653669}, {"cost": 20.4214, "lift": 4749.8823, "name": "ACME | Geo5 | Nielsen Audio | ACME | Ra\u2026", "sign": 1, "x": 3.0, "y": 0.0, "z": 1.6664170662877666}, {"cost": 29.3749, "lift": 4701.7744, "name": "ACME | Geo11 | Offline Spend Usd", "sign": 1, "x": -4.0, "y": 1.0, "z": 1.6495392111073837}, {"cost": 18.3801, "lift": 4639.0928, "name": "UCI product: LUNCH BAG APPLE DESIGN", "sign": 1, "x": -3.0, "y": 1.0, "z": 1.6275484160971108}, {"cost": 13.4871, "lift": 4636.709, "name": "ACME | Geo11 | Google Ads | ACME | Bran\u2026", "sign": 1, "x": -2.0, "y": 1.0, "z": 1.6267120995840432}, {"cost": 35.2545, "lift": 4621.3242, "name": "ACME | Geo27 | Google Ads | ACME | Non-\u2026", "sign": 1, "x": -1.0, "y": 1.0, "z": 1.6213145988330409}, {"cost": 28.4509, "lift": 4595.6509, "name": "ACME | Geo39 | Digital Spend Usd", "sign": 1, "x": 0.0, "y": 1.0, "z": 1.6123075492756387}, {"cost": 21.0544, "lift": 4593.1182, "name": "ACME | Geo0 | Google Ads | ACME | Brand\u2026", "sign": 1, "x": 1.0, "y": 1.0, "z": 1.6114189936784218}, {"cost": 10.309, "lift": 4539.1831, "name": "UCI product: RED RETROSPOT BUTTER DISH", "sign": 1, "x": 2.0, "y": 1.0, "z": 1.5924967624660955}, {"cost": 29.391, "lift": 4507.6118, "name": "ACME | Geo13 | Meta Ads | ACME | Social\u2026", "sign": 1, "x": 3.0, "y": 1.0, "z": 1.581420497876362}, {"cost": 51.1191, "lift": 4488.0322, "name": "ACME | Geo17 | Trail Mug Set | Paid Ses\u2026", "sign": 1, "x": -4.0, "y": 2.0, "z": 1.5745513214356976}, {"cost": 29.3947, "lift": 4470.2051, "name": "ACME | Geo19 | Google Ads | ACME | Loca\u2026", "sign": 1, "x": -3.0, "y": 2.0, "z": 1.568296980421307}, {"cost": 27.8108, "lift": 4453.8882, "name": "ACME | Geo3 | Meta Ads | ACME | Social \u2026", "sign": 1, "x": -2.0, "y": 2.0, "z": 1.562572467915195}, {"cost": 14.367, "lift": 4379.9189, "name": "ACME | Geo32 | Nielsen Audio | ACME | R\u2026", "sign": 1, "x": -1.0, "y": 2.0, "z": 1.5366215714263787}, {"cost": 14.0522, "lift": 4366.8892, "name": "ACME | Geo27 | Nielsen TV | ACME | TV |\u2026", "sign": 1, "x": 0.0, "y": 2.0, "z": 1.5320503182716194}, {"cost": 12.0137, "lift": 4343.9521, "name": "UCI product: PINK VINTAGE SPOT BEAKER", "sign": 1, "x": 1.0, "y": 2.0, "z": 1.5240032188958839}, {"cost": 50.4777, "lift": 4343.7988, "name": "ACME | Geo5 | Arctic Parka | Total Sess\u2026", "sign": 1, "x": 2.0, "y": 2.0, "z": 1.5239494361450432}, {"cost": 51.452, "lift": 4325.0308, "name": "ACME | Geo18 | Trailblazer Running Shoe\u2026", "sign": 1, "x": 3.0, "y": 2.0, "z": 1.5173649960421614}, {"cost": 28.9808, "lift": 4286.499, "name": "ACME | Geo2 | Nielsen TV | ACME | TV | \u2026", "sign": 1, "x": -4.0, "y": 3.0, "z": 1.5038467559976054}, {"cost": 48.9404, "lift": 4117.9453, "name": "ACME | Geo15 | Total Transactions", "sign": 1, "x": -3.0, "y": 3.0, "z": 1.4447124986569662}, {"cost": 49.5067, "lift": 4069.9773, "name": "ACME | Geo18 | Total Transactions", "sign": 1, "x": -2.0, "y": 3.0, "z": 1.4278837250606833}, {"cost": 27.5106, "lift": 4057.7183, "name": "ACME | Geo4 | Digital Spend Usd", "sign": 1, "x": -1.0, "y": 3.0, "z": 1.4235828591601487}, {"cost": 21.0613, "lift": 4053.5967, "name": "ACME | Geo5 | Nielsen TV | ACME | TV | \u2026", "sign": 1, "x": 0.0, "y": 3.0, "z": 1.4221368644708885}, {"cost": 73.1053, "lift": -3987.0195, "name": "ACME | Geo0 | Store Foot Traffic", "sign": -1, "x": 1.0, "y": 3.0, "z": 1.3987793631059275}, {"cost": 50.7739, "lift": 3962.9204, "name": "ACME | Geo5 | Arctic Parka | Paid Sessi\u2026", "sign": 1, "x": 2.0, "y": 3.0, "z": 1.3903245953904886}, {"cost": 49.3954, "lift": 3962.7725, "name": "ACME | Geo18 | Trailblazer Running Shoe\u2026", "sign": 1, "x": 3.0, "y": 3.0, "z": 1.3902727071396779}];
+    const canvas = document.getElementById('gl-bars');
+    const width = canvas.offsetWidth, height = canvas.offsetHeight;
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x05080b);
+    const camera = new THREE.PerspectiveCamera(55, width / height, 0.1, 1000);
+    camera.position.set(18, 14, 18);
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
+    renderer.setSize(width, height);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setClearColor(0x05080b);
+
+    const gridHelper = new THREE.GridHelper(24, 24, 0x21262d, 0x161b22);
+    scene.add(gridHelper);
+
+    const barObjects = [];
+    const boxW = 0.9, boxD = 0.9;
+    const defaultWireColorPos = 0x7ee787, defaultWireColorNeg = 0xff7b72;
+    const flashColor = 0xd2a32e;
+
+    barsData.forEach(function(b) {
+      const h = Math.max(0.2, b.z);
+      const geometry = new THREE.BoxGeometry(boxW, h, boxD);
+      const wireGeometry = new THREE.EdgesGeometry(geometry);
+      const color = b.sign > 0 ? 0x3fb950 : 0xf85149;
+      const mat = new THREE.MeshBasicMaterial({ color: color, transparent: true, opacity: 0.35 });
+      const mesh = new THREE.Mesh(geometry, mat);
+      mesh.position.set(b.x * 1.1, h / 2, b.y * 1.1);
+      mesh.userData = { campaign: b.name, lift: b.lift, cost: b.cost, sign: b.sign };
+      const lineMat = new THREE.LineBasicMaterial({ color: b.sign > 0 ? defaultWireColorPos : defaultWireColorNeg });
+      const wire = new THREE.LineSegments(wireGeometry, lineMat);
+      wire.position.copy(mesh.position);
+      barObjects.push({ mesh: mesh, wire: wire, defaultWireColor: b.sign > 0 ? defaultWireColorPos : defaultWireColorNeg, scene2Wire: null });
+      scene.add(mesh);
+      scene.add(wire);
+    });
+    const clickableMeshes = barObjects.map(function(o) { return o.mesh; });
+
+    let selectedBar = null;
+
+    function clearSelection() {
+      if (selectedBar) {
+        selectedBar.mesh.scale.set(1, 1, 1);
+        selectedBar.mesh.material.opacity = 0.35;
+        selectedBar.wire.material.color.setHex(selectedBar.defaultWireColor);
+        if (selectedBar.scene2Wire) selectedBar.scene2Wire.material.color.setHex(selectedBar.defaultWireColor);
+        selectedBar = null;
+      }
+    }
+
+    function setSelected(barObj) {
+      clearSelection();
+      selectedBar = barObj;
+      selectedBar.mesh.material.opacity = 0.6;
+      selectedBar.wire.material.color.setHex(flashColor);
+      if (selectedBar.scene2Wire) selectedBar.scene2Wire.material.color.setHex(flashColor);
+    }
+
+    const raycaster = new THREE.Raycaster();
+    const mouse = new THREE.Vector2();
+    const panelContent = document.getElementById('panel-content');
+
+    function showCampaign(data) {
+      if (!data) {
+        panelContent.className = 'empty';
+        panelContent.innerHTML = 'Click a bar to see campaign name, incremental lift, and spend.';
+        return;
+      }
+      panelContent.className = '';
+      panelContent.innerHTML = ''
+        + '<div class="campaign-name">' + escapeHtml(data.campaign) + '</div>'
+        + '<div class="stat"><span>Incremental lift (sales impact)</span><span>' + formatNumber(data.lift) + '</span></div>'
+        + '<div class="stat"><span>Spend</span><span>' + formatNumber(data.cost) + '</span></div>';
+    }
+    function escapeHtml(s) {
+      const div = document.createElement('div');
+      div.textContent = s;
+      return div.innerHTML;
+    }
+    function formatNumber(n) {
+      if (n === undefined || n === null) return '—';
+      return Number(n).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    canvas.addEventListener('click', function(event) {
+      const rect = canvas.getBoundingClientRect();
+      mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+      mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(mouse, camera);
+      const hits = raycaster.intersectObjects(clickableMeshes);
+      if (hits.length > 0) {
+        var mesh = hits[0].object;
+        var barObj = barObjects.find(function(p) { return p.mesh === mesh; });
+        if (barObj) {
+          clearSelection();
+          showCampaign(barObj.mesh.userData);
+          setSelected(barObj);
+        }
+      }
+    });
+
+    const ambient = new THREE.AmbientLight(0x404040);
+    scene.add(ambient);
+    const light = new THREE.DirectionalLight(0x7ee787, 0.6);
+    light.position.set(10, 20, 10);
+    scene.add(light);
+
+    const controls = new OrbitControls(camera, canvas);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.05;
+    controls.target.set(0, 2, 0);
+
+    var pulsePeriodMs = 850;
+    function animate() {
+      requestAnimationFrame(animate);
+      if (selectedBar) {
+        var t = performance.now() / pulsePeriodMs;
+        var scale = 1.05 + 0.07 * Math.sin(2 * Math.PI * t);
+        selectedBar.mesh.scale.set(scale, scale, scale);
+      }
+      controls.update();
+      renderer.render(scene, camera);
+    }
+    animate();
+
+    window.addEventListener('resize', function() {
+      const w = canvas.offsetWidth, h = canvas.offsetHeight;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+    });
+
+    // Scene 2: wireframe-only, also clickable
+    const canvas2 = document.getElementById('gl-wireframe');
+    const w2 = canvas2.offsetWidth, h2 = canvas2.offsetHeight;
+    const scene2 = new THREE.Scene();
+    scene2.background = new THREE.Color(0x05080b);
+    const camera2 = new THREE.PerspectiveCamera(55, w2 / h2, 0.1, 1000);
+    camera2.position.set(18, 14, 18);
+    const renderer2 = new THREE.WebGLRenderer({ canvas: canvas2, antialias: true });
+    renderer2.setSize(w2, h2);
+    renderer2.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    const grid2 = new THREE.GridHelper(24, 24, 0x2d333b, 0x1c2128);
+    scene2.add(grid2);
+    const clickableMeshes2 = [];
+    barsData.forEach(function(b, i) {
+      const h = Math.max(0.2, b.z);
+      const geometry = new THREE.BoxGeometry(0.9, h, 0.9);
+      const wireGeometry = new THREE.EdgesGeometry(geometry);
+      const lineMat = new THREE.LineBasicMaterial({ color: b.sign > 0 ? 0x7ee787 : 0xff7b72 });
+      const wire = new THREE.LineSegments(wireGeometry, lineMat);
+      wire.position.set(b.x * 1.1, h / 2, b.y * 1.1);
+      scene2.add(wire);
+      if (barObjects[i]) barObjects[i].scene2Wire = wire;
+      const hitBox = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ visible: false }));
+      hitBox.position.copy(wire.position);
+      hitBox.userData = { campaign: b.name, lift: b.lift, cost: b.cost, barIndex: i };
+      clickableMeshes2.push(hitBox);
+      scene2.add(hitBox);
+    });
+    const raycaster2 = new THREE.Raycaster();
+    const mouse2 = new THREE.Vector2();
+    canvas2.addEventListener('click', function(event) {
+      const rect = canvas2.getBoundingClientRect();
+      mouse2.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+      mouse2.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster2.setFromCamera(mouse2, camera2);
+      const hits = raycaster2.intersectObjects(clickableMeshes2);
+      if (hits.length > 0) {
+        var barObj = barObjects[hits[0].object.userData.barIndex];
+        if (barObj) {
+          clearSelection();
+          showCampaign(barObj.mesh.userData);
+          setSelected(barObj);
+        }
+      }
+    });
+    const controls2 = new OrbitControls(camera2, canvas2);
+    controls2.enableDamping = true;
+    controls2.dampingFactor = 0.05;
+    controls2.target.set(0, 2, 0);
+    function animate2() {
+      requestAnimationFrame(animate2);
+      controls2.update();
+      renderer2.render(scene2, camera2);
+    }
+    animate2();
+    window.addEventListener('resize', function() {
+      const w = canvas2.offsetWidth, h = canvas2.offsetHeight;
+      camera2.aspect = w / h;
+      camera2.updateProjectionMatrix();
+      renderer2.setSize(w, h);
+    });
+  </script>
+</body>
+</html>

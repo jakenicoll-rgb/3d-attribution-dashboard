@@ -1,0 +1,9 @@
+# Python
+__pycache__/
+*.py[cod]
+.env
+.venv/
+venv/
+
+# Optional: ignore CSV if you keep it in repo for export only
+# *.csv
